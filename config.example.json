@@ -1,0 +1,32 @@
+{
+  "ssd": {
+    "uuid": "YOUR-VOLUME-UUID-HERE",
+    "label": "My SSD",
+    "serial": ""
+  },
+  "source_dirs": [
+    "/Users/YOUR_USERNAME/Downloads",
+    "/Users/YOUR_USERNAME/Developer"
+  ],
+  "exclusions": [
+    "node_modules",
+    ".git",
+    "__pycache__",
+    "venv",
+    ".venv",
+    "env",
+    ".tox",
+    ".mypy_cache",
+    ".pytest_cache",
+    "dist",
+    "build",
+    ".next",
+    ".DS_Store",
+    ".Spotlight-V100",
+    ".Trashes",
+    ".fseventsd",
+    "Library/Caches",
+    "Library/Application Support"
+  ],
+  "inactivity_days": 7
+}

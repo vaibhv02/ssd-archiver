@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ssd-archiver"
+version = "1.0.0"
+description = "Automatically archive inactive files to an external SSD with SHA-256 verification and a searchable index"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Vaibhav Sharma", email = "vaibhav.mandi39@gmail.com" }]
+requires-python = ">=3.9"
+keywords = ["archive", "backup", "ssd", "macos", "automation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Archiving :: Backup",
+]
+
+[project.scripts]
+ssd-archive = "ssd_archiver.cli:cmd_archive"
+ssd-search  = "ssd_archiver.cli:cmd_search"
+ssd-setup   = "ssd_archiver.cli:cmd_setup"
+
+[project.urls]
+Homepage   = "https://github.com/vaibhavsharma/ssd-archiver"
+Repository = "https://github.com/vaibhavsharma/ssd-archiver"
+Issues     = "https://github.com/vaibhavsharma/ssd-archiver/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ssd_archiver*"]

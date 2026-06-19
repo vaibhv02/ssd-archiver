@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# macOS
+.DS_Store
+.Spotlight-V100
+.Trashes
+
+# Project runtime data (stored in ~/.ssd-archiver/, not here)
+config.json
+progress.json
+logs/
