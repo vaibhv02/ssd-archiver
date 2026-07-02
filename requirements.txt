@@ -1,0 +1,5 @@
+# Runtime dependencies (all stdlib — no third-party runtime deps)
+
+# Development / testing
+pytest>=7.0
+pytest-cov>=4.0

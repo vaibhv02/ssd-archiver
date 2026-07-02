@@ -38,3 +38,7 @@ Issues     = "https://github.com/vaibhavsharma/ssd-archiver/issues"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["ssd_archiver*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
