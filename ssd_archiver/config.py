@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -29,11 +31,16 @@ DEFAULT_CONFIG: dict = {
 def load() -> dict:
     if not CONFIG_PATH.exists():
         return {}
-    with open(CONFIG_PATH) as f:
-        return json.load(f)
+    try:
+        with open(CONFIG_PATH) as f:
+            return json.load(f)
+    except (json.JSONDecodeError, OSError) as exc:
+        logging.warning("config.json unreadable (%s); using empty config", exc)
+        return {}
 
 
 def save(cfg: dict):
-    BASE_DIR.mkdir(parents=True, exist_ok=True)
-    with open(CONFIG_PATH, "w") as f:
+    BASE_DIR.mkdir(parents=True, mode=0o700, exist_ok=True)
+    fd = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(cfg, f, indent=2)

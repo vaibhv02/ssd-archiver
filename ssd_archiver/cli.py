@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -18,18 +19,20 @@ from .archiver import run as _run
 # ── Logging setup ─────────────────────────────────────────────────────────────
 
 def _setup_logging(verbose: bool = False):
-    _config.BASE_DIR.mkdir(parents=True, exist_ok=True)
-    (_config.BASE_DIR / "logs").mkdir(exist_ok=True)
+    _config.BASE_DIR.mkdir(parents=True, mode=0o700, exist_ok=True)
+    (_config.BASE_DIR / "logs").mkdir(mode=0o700, exist_ok=True)
     level = logging.DEBUG if verbose else logging.INFO
     fmt = "%(asctime)s  %(levelname)-8s  %(message)s"
+    log_path = _config.BASE_DIR / "logs" / "archiver.log"
     logging.basicConfig(
         level=level,
         format=fmt,
         handlers=[
-            logging.FileHandler(_config.BASE_DIR / "logs" / "archiver.log"),
+            logging.FileHandler(log_path),
             logging.StreamHandler(sys.stdout),
         ],
     )
+    os.chmod(log_path, 0o600)
 
 
 # ── ssd-setup ─────────────────────────────────────────────────────────────────

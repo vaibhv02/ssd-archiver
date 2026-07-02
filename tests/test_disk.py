@@ -39,7 +39,7 @@ def test_find_mount_returns_none_when_no_mount_point():
 def test_find_mount_returns_mount_point():
     with patch("ssd_archiver.disk._run_plist",
                return_value={"MountPoint": "/Volumes/MySSD"}):
-        assert find_mount("some-uuid") == "/Volumes/MySSD"
+        assert find_mount("A1B2C3D4-E5F6-7890-ABCD-EF1234567890") == "/Volumes/MySSD"
 
 
 # ── info ──────────────────────────────────────────────────────────────────────
@@ -106,6 +106,27 @@ def test_list_external_returns_external_volumes():
 def test_list_external_empty_when_no_disks():
     with patch("ssd_archiver.disk._run_plist", return_value=None):
         assert list_external() == []
+
+
+def test_find_mount_rejects_invalid_uuid():
+    with patch("ssd_archiver.disk._run_plist") as mock:
+        result = find_mount("not-a-uuid")
+    assert result is None
+    mock.assert_not_called()
+
+
+def test_find_mount_rejects_uuid_with_injection():
+    with patch("ssd_archiver.disk._run_plist") as mock:
+        result = find_mount("../../etc/passwd")
+    assert result is None
+    mock.assert_not_called()
+
+
+def test_find_mount_accepts_valid_uuid_format():
+    with patch("ssd_archiver.disk._run_plist",
+               return_value={"MountPoint": "/Volumes/SSD"}):
+        result = find_mount("A1B2C3D4-E5F6-7890-ABCD-EF1234567890")
+    assert result == "/Volumes/SSD"
 
 
 def test_list_external_skips_internal_volumes():

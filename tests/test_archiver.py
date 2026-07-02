@@ -1,5 +1,6 @@
 """Tests for ssd_archiver.archiver (pure/unit-testable parts)."""
 import os
+import stat
 import time
 import hashlib
 import tempfile
@@ -14,6 +15,9 @@ from ssd_archiver.archiver import (
     is_excluded,
     archive_file,
     scan,
+    _add_to_zip,
+    _load_progress,
+    _save_progress,
 )
 
 
@@ -265,6 +269,55 @@ def test_scan_missing_source_dir():
         eligible, total = scan(["/nonexistent/path/xyz"], [], 86400)
     assert eligible == []
     assert total == 0
+
+
+# ── _add_to_zip security ──────────────────────────────────────────────────────
+
+def test_add_to_zip_rejects_absolute_arc_name(tmp_path):
+    src = tmp_path / "file.txt"
+    src.write_bytes(b"x")
+    with pytest.raises(ValueError, match="Unsafe"):
+        _add_to_zip(tmp_path, "PDFs", src, "/etc/passwd")
+
+
+def test_add_to_zip_rejects_traversal_arc_name(tmp_path):
+    src = tmp_path / "file.txt"
+    src.write_bytes(b"x")
+    with pytest.raises(ValueError, match="Unsafe"):
+        _add_to_zip(tmp_path, "PDFs", src, "../evil.txt")
+
+
+def test_add_to_zip_rejects_nested_traversal(tmp_path):
+    src = tmp_path / "file.txt"
+    src.write_bytes(b"x")
+    with pytest.raises(ValueError, match="Unsafe"):
+        _add_to_zip(tmp_path, "PDFs", src, "2024/01/../../evil.txt")
+
+
+def test_add_to_zip_accepts_valid_arc_name(tmp_path):
+    src = tmp_path / "file.txt"
+    src.write_bytes(b"hello")
+    result = _add_to_zip(tmp_path, "PDFs", src, "2024/01/file.txt")
+    assert result == "2024/01/file.txt"
+
+
+# ── _load_progress / _save_progress security ──────────────────────────────────
+
+def test_load_progress_corrupted(tmp_path):
+    import ssd_archiver.config as _config
+    bad = tmp_path / "progress.json"
+    bad.write_text("not json {{{")
+    with patch.object(_config, "PROGRESS_PATH", bad):
+        result = _load_progress()
+    assert result == set()
+
+
+def test_save_progress_permissions(tmp_path):
+    import ssd_archiver.config as _config
+    progress_path = tmp_path / "progress.json"
+    with patch.object(_config, "PROGRESS_PATH", progress_path):
+        _save_progress({"file_a", "file_b"})
+    assert stat.S_IMODE(progress_path.stat().st_mode) == 0o600
 
 
 def test_scan_skips_symlinks(tmp_path):

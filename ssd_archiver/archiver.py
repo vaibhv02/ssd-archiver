@@ -96,6 +96,9 @@ def _close_zips():
 
 
 def _add_to_zip(zip_dir: Path, category: str, src: Path, arc_name: str) -> str:
+    arc_path = Path(arc_name)
+    if arc_path.is_absolute() or any(part == ".." for part in arc_path.parts):
+        raise ValueError(f"Unsafe archive name: {arc_name!r}")
     zf, existing = _get_zip(zip_dir, category)
     if arc_name not in existing:
         zf.write(src, arc_name)
@@ -216,12 +219,17 @@ def _load_progress() -> set:
     p = _config.PROGRESS_PATH
     if not p.exists():
         return set()
-    with open(p) as f:
-        return set(json.load(f).get("processed", []))
+    try:
+        with open(p) as f:
+            return set(json.load(f).get("processed", []))
+    except (json.JSONDecodeError, OSError) as exc:
+        log.warning("progress.json unreadable (%s); starting fresh", exc)
+        return set()
 
 
 def _save_progress(processed: set):
-    with open(_config.PROGRESS_PATH, "w") as f:
+    fd = os.open(_config.PROGRESS_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump({"processed": list(processed)}, f)
 
 
@@ -310,7 +318,8 @@ def run(cfg: dict, auto: bool = False) -> dict:
 
     ts = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     report_path = report_dir / f"{ts}.json"
-    with open(report_path, "w") as f:
+    fd = os.open(report_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(report, f, indent=2)
     report["report_path"] = str(report_path)
 

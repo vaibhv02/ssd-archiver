@@ -2,10 +2,16 @@
 from __future__ import annotations
 
 import plistlib
+import re
 import subprocess
 import uuid as _uuid
 from pathlib import Path
 from typing import Optional
+
+_UUID_RE = re.compile(
+    r'^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}'
+    r'-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
+)
 
 
 def _run_plist(args: list) -> Optional[dict]:
@@ -26,6 +32,8 @@ def info(disk_id: str) -> Optional[dict]:
 def find_mount(volume_uuid: str) -> Optional[str]:
     """Return mount point for a volume UUID, or None if not mounted."""
     if not volume_uuid:
+        return None
+    if not _UUID_RE.match(volume_uuid):
         return None
     d = info(volume_uuid)
     if not d:

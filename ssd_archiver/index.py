@@ -3,8 +3,16 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
+import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+_UUID_RE = re.compile(
+    r'^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}'
+    r'-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$'
+)
 
 FIELDS = [
     "archive_id", "filename", "original_path", "ssd_path", "zip_path",
@@ -18,8 +26,12 @@ def load(index_dir: Path) -> dict:
     idx_path = index_dir / "index.json"
     if not idx_path.exists():
         return {"files": [], "hashes": {}}
-    with open(idx_path) as f:
-        data = json.load(f)
+    try:
+        with open(idx_path) as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError) as exc:
+        logging.warning("index.json unreadable (%s); treating as empty index", exc)
+        return {"files": [], "hashes": {}}
     files = data.get("files", [])
     hashes = {r["sha256"]: r for r in files if r.get("sha256")}
     return {"files": files, "hashes": hashes}
@@ -34,9 +46,11 @@ def save(index_dir: Path, index: dict):
         "total_files": len(index["files"]),
         "files": index["files"],
     }
-    with open(index_dir / "index.json", "w") as f:
+    fd = os.open(index_dir / "index.json", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(payload, f, indent=2)
-    with open(index_dir / "index.csv", "w", newline="") as f:
+    fd = os.open(index_dir / "index.csv", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(index["files"])
@@ -50,7 +64,7 @@ def find_on_volumes(cfg: dict) -> list:
     ssd_label = cfg.get("ssd", {}).get("label", "")
     candidates = []
 
-    if ssd_uuid:
+    if ssd_uuid and _UUID_RE.match(ssd_uuid):
         r = subprocess.run(["diskutil", "info", "-plist", ssd_uuid], capture_output=True)
         if r.returncode == 0:
             d = plistlib.loads(r.stdout)

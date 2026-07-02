@@ -1,5 +1,6 @@
 """Tests for ssd_archiver.config."""
 import json
+import stat
 import pytest
 from pathlib import Path
 from unittest.mock import patch
@@ -68,3 +69,29 @@ def test_default_exclusions_not_empty():
 
 def test_default_inactivity_days():
     assert _config.DEFAULT_CONFIG["inactivity_days"] == 7
+
+
+def test_save_file_permissions(tmp_path):
+    cfg_path = tmp_path / "config.json"
+    with patch.object(_config, "CONFIG_PATH", cfg_path), \
+         patch.object(_config, "BASE_DIR", tmp_path):
+        _config.save({"key": "value"})
+    assert stat.S_IMODE(cfg_path.stat().st_mode) == 0o600
+
+
+def test_load_corrupted_config(tmp_path):
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text("not valid json {{{{")
+    with patch.object(_config, "CONFIG_PATH", cfg_path):
+        result = _config.load()
+    assert result == {}
+
+
+def test_load_handles_oserror(tmp_path):
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text("{}")
+    cfg_path.chmod(0o000)
+    with patch.object(_config, "CONFIG_PATH", cfg_path):
+        result = _config.load()
+    assert result == {}
+    cfg_path.chmod(0o644)  # restore so tmp_path cleanup works

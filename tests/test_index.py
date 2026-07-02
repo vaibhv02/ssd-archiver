@@ -1,6 +1,7 @@
 """Tests for ssd_archiver.index."""
 import json
 import csv
+import stat
 import pytest
 from pathlib import Path
 
@@ -120,3 +121,16 @@ def test_load_skips_records_without_sha256(tmp_path):
     loaded = load(tmp_path)
     assert len(loaded["files"]) == 1
     assert loaded["hashes"] == {}
+
+
+def test_save_file_permissions(tmp_path):
+    index = {"files": [SAMPLE_RECORD], "hashes": {}}
+    save(tmp_path, index)
+    assert stat.S_IMODE((tmp_path / "index.json").stat().st_mode) == 0o600
+    assert stat.S_IMODE((tmp_path / "index.csv").stat().st_mode) == 0o600
+
+
+def test_load_corrupted_index(tmp_path):
+    (tmp_path / "index.json").write_text("this is not json }{")
+    result = load(tmp_path)
+    assert result == {"files": [], "hashes": {}}
