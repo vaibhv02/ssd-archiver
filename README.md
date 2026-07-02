@@ -27,7 +27,7 @@ Automatically archive inactive files from your Mac to an external SSD whenever i
 ## Installation
 
 ```bash
-git clone https://github.com/vaibhavsharma/ssd-archiver.git
+git clone https://github.com/vaibhv02/ssd-archiver.git
 cd ssd-archiver
 pip install -e .
 ```

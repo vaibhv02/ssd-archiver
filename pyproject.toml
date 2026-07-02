@@ -31,9 +31,9 @@ ssd-search  = "ssd_archiver.cli:cmd_search"
 ssd-setup   = "ssd_archiver.cli:cmd_setup"
 
 [project.urls]
-Homepage   = "https://github.com/vaibhavsharma/ssd-archiver"
-Repository = "https://github.com/vaibhavsharma/ssd-archiver"
-Issues     = "https://github.com/vaibhavsharma/ssd-archiver/issues"
+Homepage   = "https://github.com/vaibhv02/ssd-archiver"
+Repository = "https://github.com/vaibhv02/ssd-archiver"
+Issues     = "https://github.com/vaibhv02/ssd-archiver/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
