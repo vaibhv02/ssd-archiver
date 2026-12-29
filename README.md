@@ -61,6 +61,8 @@ ssd-archive --install-agent
 ```
 Installs a LaunchAgent that fires `ssd-archive --auto` every time the SSD mounts.
 
+The agent runs through a small app, `~/Applications/SSD Archiver.app`, which the installer builds and signs. Give **that app** Full Disk Access (System Settings → Privacy & Security → Full Disk Access → +). Without it, macOS blocks writes to the SSD and reads from Downloads. Don't grant Full Disk Access to `python3`, because that covers every Python script on the Mac. Re-running `--install-agent` rebuilds the app, so you may need to grant access again.
+
 ---
 
 ## Commands

@@ -39,6 +39,9 @@ Issues     = "https://github.com/vaibhv02/ssd-archiver/issues"
 where = ["."]
 include = ["ssd_archiver*"]
 
+[tool.setuptools.package-data]
+"ssd_archiver.macos_app" = ["launcher.c"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-v"

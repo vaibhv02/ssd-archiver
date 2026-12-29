@@ -182,7 +182,7 @@ def cmd_archive():
         else:
             for rec in archived:
                 rec["status"] = "Archived – Source Retained"
-            _index.save(index_dir, Path(report["_index_dir"]))
+            _index.save(index_dir, index)
             print("Originals retained.")
 
 
@@ -276,9 +276,7 @@ _PLIST_TEMPLATE = """\
     <string>{label}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{python}</string>
-        <string>-m</string>
-        <string>ssd_archiver.cli_auto</string>
+        <string>{launcher}</string>
     </array>
     <key>WatchPaths</key>
     <array>
@@ -292,33 +290,36 @@ _PLIST_TEMPLATE = """\
     <string>{log}</string>
     <key>StandardErrorPath</key>
     <string>{err}</string>
-    <key>KeepAlive</key>
-    <dict>
-        <key>Crashed</key>
-        <true/>
-    </dict>
 </dict>
 </plist>
 """
 
 
 def _install_agent():
-    import subprocess, shutil as _sh
-    python = _sh.which("python3") or sys.executable
+    import subprocess
+    from . import macos_app as _app
     log_dir = _config.BASE_DIR / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
+    # Run through a dedicated app so only it needs Full Disk Access.
+    launcher = _app.build_app(python=sys.executable)
+    # Progress left by runs that failed (e.g. before access was granted) would
+    # make the next run skip files that were never archived.
+    _config.PROGRESS_PATH.unlink(missing_ok=True)
     content = _PLIST_TEMPLATE.format(
         label=_PLIST_LABEL,
-        python=python,
+        launcher=str(launcher),
         log=str(log_dir / "launchd.log"),
         err=str(log_dir / "launchd.err"),
     )
     _PLIST_PATH.parent.mkdir(parents=True, exist_ok=True)
     _PLIST_PATH.write_text(content)
+    subprocess.run(["launchctl", "unload", str(_PLIST_PATH)], capture_output=True)
     r = subprocess.run(["launchctl", "load", str(_PLIST_PATH)], capture_output=True)
     if r.returncode == 0:
         print(f"LaunchAgent installed and loaded: {_PLIST_PATH}")
         print("The archiver will now run automatically whenever the SSD is connected.")
+        print(f"\nGive Full Disk Access to {_app.APP_PATH}")
+        print("  System Settings > Privacy & Security > Full Disk Access > +")
     else:
         print(f"Installed plist but launchctl load failed: {r.stderr.decode()}")
 
