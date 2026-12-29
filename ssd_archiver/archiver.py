@@ -249,7 +249,8 @@ def run(cfg: dict, auto: bool = False) -> dict:
     mount = _disk.find_mount(ssd_uuid)
     if not mount:
         msg = f"SSD (UUID {ssd_uuid}) not mounted."
-        log.info(msg)
+        # Any change under /Volumes triggers the agent; don't log every one.
+        log.debug(msg)
         return {"error": msg}
 
     log.info("SSD mounted at %s", mount)

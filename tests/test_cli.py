@@ -36,3 +36,26 @@ def test_setup_logging_creates_restricted_dirs(tmp_path):
     assert stat.S_IMODE(new_base.stat().st_mode) == 0o700
     assert stat.S_IMODE((new_base / "logs").stat().st_mode) == 0o700
     _reset_root_logger()
+
+
+def test_plist_runs_app_launcher_not_python():
+    from ssd_archiver import cli
+    content = cli._PLIST_TEMPLATE.format(
+        label="x", launcher="/Apps/SSD Archiver.app/Contents/MacOS/l", log="a", err="b")
+    assert "/Apps/SSD Archiver.app/Contents/MacOS/l" in content
+    assert "python" not in content
+    assert "KeepAlive" not in content
+
+
+def test_build_app_bundle(tmp_path):
+    import plistlib, shutil, sys
+    import pytest
+    if not (shutil.which("clang") and shutil.which("codesign")):
+        pytest.skip("needs Xcode command line tools")
+    from ssd_archiver import macos_app
+    app = tmp_path / "Test.app"
+    exe = macos_app.build_app(python=sys.executable, app_path=app)
+    assert exe.exists()
+    info = plistlib.loads((app / "Contents" / "Info.plist").read_bytes())
+    assert info["CFBundleIdentifier"] == macos_app.BUNDLE_ID
+    assert info["CFBundleExecutable"] == exe.name
